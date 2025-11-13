@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>繪本與音樂整合提示詞庫</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 36px;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+
+        .controls {
+            padding: 30px;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .filter-section {
+            margin-bottom: 20px;
+        }
+
+        .filter-section label {
+            display: block;
+            font-weight: bold;
+            color: #495057;
+            margin-bottom: 8px;
+        }
+
+        .filter-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            border: 2px solid #dee2e6;
+            background: white;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        .filter-btn:hover {
+            border-color: #667eea;
+            color: #667eea;
+        }
+
+        .filter-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 12px 20px;
+            border: 2px solid #dee2e6;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .tab-btn {
+            padding: 12px 30px;
+            background: none;
+            border: none;
+            font-size: 18px;
+            font-weight: bold;
+            color: #6c757d;
+            cursor: pointer;
+            position: relative;
+            transition: color 0.3s;
+        }
+
+        .tab-btn.active {
+            color: #667eea;
+        }
+
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #667eea;
+        }
+
+        .prompts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .prompt-card {
+            background: #fff;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            padding: 20px;
+            transition: all 0.3s;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .prompt-card:hover {
+            border-color: #667eea;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+        }
+
+        .prompt-card.hidden {
+            display: none;
+        }
+
+        .prompt-card.copied {
+            border-color: #51cf66;
+            background: #f0fff4;
+        }
+
+        .copy-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #51cf66;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+
+        .copy-indicator.show {
+            opacity: 1;
+        }
+
+        .copy-icon {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            width: 24px;
+            height: 24px;
+            opacity: 0.3;
+            transition: opacity 0.3s;
+        }
+
+        .prompt-card:hover .copy-icon {
+            opacity: 0.6;
+        }
+
+        .prompt-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #212529;
+            margin-bottom: 10px;
+        }
+
+        .prompt-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .tag {
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            background: #e7f5ff;
+            color: #1971c2;
+        }
+
+        .tag.theme { background: #fff3bf; color: #c2720c; }
+        .tag.mood { background: #ffe3e3; color: #c92a2a; }
+        .tag.age { background: #d3f9d8; color: #2b8a3e; }
+        .tag.style { background: #e3f2fd; color: #1565c0; }
+
+        .prompt-content {
+            color: #495057;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            padding: 20px;
+            background: #f8f9fa;
+            border-top: 2px solid #e9ecef;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #6c757d;
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 28px;
+            }
+
+            .prompts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .section-tabs {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎭 繪本與音樂整合提示詞庫 🎨🎵</h1>
+            <p>畫面與音樂完美結合 | 120條專業整合創作方案</p>
+        </header>
+
+        <div class="controls">
+            <div class="filter-section">
+                <label>🔍 搜尋提示詞</label>
+                <input type="text" class="search-box" id="searchBox" placeholder="輸入關鍵字搜尋...">
+            </div>
+
+            <div class="filter-section">
+                <label>📚 主題分類</label>
+                <div class="filter-buttons" id="themeFilters">
+                    <button class="filter-btn active" data-filter="all">全部</button>
+                    <button class="filter-btn" data-filter="adventure">冒險</button>
+                    <button class="filter-btn" data-filter="friendship">友情</button>
+                    <button class="filter-btn" data-filter="animal">動物</button>
+                    <button class="filter-btn" data-filter="fantasy">奇幻</button>
+                    <button class="filter-btn" data-filter="daily">日常</button>
+                    <button class="filter-btn" data-filter="nature">自然</button>
+                </div>
+            </div>
+
+            <div class="filter-section">
+                <label>😊 情緒氛圍</label>
+                <div class="filter-buttons" id="moodFilters">
+                    <button class="filter-btn active" data-filter="all">全部</button>
+                    <button class="filter-btn" data-filter="happy">歡快</button>
+                    <button class="filter-btn" data-filter="warm">溫馨</button>
+                    <button class="filter-btn" data-filter="mysterious">神秘</button>
+                    <button class="filter-btn" data-filter="peaceful">平靜</button>
+                    <button class="filter-btn" data-filter="exciting">激動</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="content">
+            <div id="promptsContainer" class="prompts-grid"></div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-number" id="totalCount">0</div>
+                <div class="stat-label">總提示詞數</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="displayCount">0</div>
+                <div class="stat-label">顯示中</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 提示詞資料庫
+        const promptsData = {
+            picturebook: [],
+            music: [],
+            combined: [
+                {
+                    title: "森林探險組合",
+                    theme: "adventure",
+                    mood: "exciting",
+                    age: "4-7歲",
+                    style: "整合方案",
+                    prompt: "【畫面】陽光穿過樹林，小動物們在探險，水彩風格\n【音樂】輕快的管弦樂，木管樂器為主，中快板，大調\n【同步提示】音樂節奏配合翻頁，高潮處畫面色彩更鮮豔"
+                },
+                {
+                    title: "睡前故事時光",
+                    theme: "daily",
+                    mood: "peaceful",
+                    age: "2-4歲",
+                    style: "整合方案",
+                    prompt: "【畫面】溫馨的臥室，柔和的燈光，可愛的卡通風格\n【音樂】溫柔的搖籃曲，鋼琴與弦樂，慢板，3/4拍\n【同步提示】音樂漸弱配合故事進入夢鄉，色調逐漸變暗"
+                },
+                {
+                    title: "海底世界之旅",
+                    theme: "adventure",
+                    mood: "mysterious",
+                    age: "5-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】繽紛的海底世界，魚群游動，數位繪畫風格\n【音樂】流動的電子音效，模擬水流，神秘和弦\n【同步提示】音樂波動配合魚群移動，音高變化對應深度變化"
+                },
+                {
+                    title: "農場歡樂日",
+                    theme: "animal",
+                    mood: "happy",
+                    age: "3-6歲",
+                    style: "整合方案",
+                    prompt: "【畫面】明亮的農場，可愛的動物們，扁平插畫風格\n【音樂】輕快的民謠，吉他和手風琴，加入動物叫聲\n【同步提示】每種動物出場時對應特定樂器和音效"
+                },
+                {
+                    title: "魔法森林秘密",
+                    theme: "fantasy",
+                    mood: "mysterious",
+                    age: "6-9歲",
+                    style: "整合方案",
+                    prompt: "【畫面】發光的魔法森林，精靈飛舞，奇幻插畫風格\n【音樂】鐘琴與豎琴，神秘的旋律，弦樂營造懸念\n【同步提示】魔法出現時音樂加入鐘琴，畫面增加發光效果"
+                },
+                {
+                    title: "友誼的力量",
+                    theme: "friendship",
+                    mood: "warm",
+                    age: "5-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】朋友們手牽手，溫暖的色調，水彩風格\n【音樂】溫暖的弦樂與鋼琴，漸強表現情感升華\n【同步提示】情感高潮處音樂與畫面同步達到最溫暖的色調"
+                },
+                {
+                    title: "城市小冒險",
+                    theme: "adventure",
+                    mood: "happy",
+                    age: "4-7歲",
+                    style: "整合方案",
+                    prompt: "【畫面】繽紛的城市街道，小主角探索，卡通風格\n【音樂】輕快的爵士樂，鋼琴與低音提琴，搖擺節奏\n【同步提示】音樂節奏配合角色步伐，轉場時和弦變化"
+                },
+                {
+                    title: "雨天的溫暖",
+                    theme: "daily",
+                    mood: "warm",
+                    age: "3-6歲",
+                    style: "整合方案",
+                    prompt: "【畫面】窗邊閱讀，雨滴滑落，柔和的水彩\n【音樂】鋼琴配雨聲音效，抒情慢板，溫暖和弦\n【同步提示】雨聲節奏與音樂融合，畫面色調與音樂情緒一致"
+                },
+                {
+                    title: "星空露營夜",
+                    theme: "nature",
+                    mood: "peaceful",
+                    age: "6-9歲",
+                    style: "整合方案",
+                    prompt: "【畫面】星空下的帳篷，篝火，詩意的水彩風格\n【音樂】新世紀音樂，合成器與鋼琴，營造遼闊感\n【同步提示】音樂空靈感配合星空的浩瀚，節奏緩慢而平穩"
+                },
+                {
+                    title: "恐龍時代探險",
+                    theme: "fantasy",
+                    mood: "exciting",
+                    age: "5-9歲",
+                    style: "整合方案",
+                    prompt: "【畫面】巨大的恐龍，史前森林，鮮豔的數位繪畫\n【音樂】壯闊的管弦樂，銅管突出，表現宏大場面\n【同步提示】恐龍出現時音樂達到高潮，低音表現龐大體型"
+                },
+                {
+                    title: "冬日奇蹟",
+                    theme: "nature",
+                    mood: "peaceful",
+                    age: "3-6歲",
+                    style: "整合方案",
+                    prompt: "【畫面】白雪覆蓋的村莊，溫暖的燈光，水彩風格\n【音樂】溫暖的弦樂四重奏，慢板，大調\n【同步提示】音樂的溫暖感與畫面的冷色調形成對比，表現冬日的溫馨"
+                },
+                {
+                    title: "生日快樂",
+                    theme: "daily",
+                    mood: "happy",
+                    age: "3-5歲",
+                    style: "整合方案",
+                    prompt: "【畫面】五彩氣球和蛋糕，歡樂的派對，卡通風格\n【音樂】歡快的流行節奏，電子鼓點，快板\n【同步提示】音樂節奏與畫面的動態元素同步，蠟燭點燃時音樂高潮"
+                },
+                {
+                    title: "圖書館的魔法",
+                    theme: "adventure",
+                    mood: "mysterious",
+                    age: "6-9歲",
+                    style: "整合方案",
+                    prompt: "【畫面】巨大書架，書本飛舞，神秘光線，數位繪畫\n【音樂】漸進式交響樂，弦樂與木管對話，中板\n【同步提示】音樂層次隨著畫面深入而增加，書本翻開時加入鐘琴音效"
+                },
+                {
+                    title: "寵物的一天",
+                    theme: "animal",
+                    mood: "warm",
+                    age: "4-7歲",
+                    style: "整合方案",
+                    prompt: "【畫面】動物醫院，可愛的寵物，柔和色調，扁平風格\n【音樂】俏皮的管弦樂，不同樂器模擬動物聲音\n【同步提示】每種動物出場時對應特定樂器旋律，溫馨感貫穿始終"
+                },
+                {
+                    title: "超市探險記",
+                    theme: "daily",
+                    mood: "happy",
+                    age: "2-5歲",
+                    style: "整合方案",
+                    prompt: "【畫面】豐富的超市貨架，色彩繽紛，卡通風格\n【音樂】輕快的木琴與鐵琴，中板，輕鬆愉快\n【同步提示】音樂節奏配合購物車移動，不同區域切換時音色變化"
+                },
+                {
+                    title: "公園的歡笑",
+                    theme: "daily",
+                    mood: "exciting",
+                    age: "3-6歲",
+                    style: "整合方案",
+                    prompt: "【畫面】陽光公園，孩子們玩耍，活潑水彩風格\n【音樂】活潑的鋼琴與打擊樂器，快板，充滿童趣\n【同步提示】音樂節奏與遊戲動作同步，滑梯時音高上下變化"
+                },
+                {
+                    title: "月光幻想",
+                    theme: "fantasy",
+                    mood: "peaceful",
+                    age: "4-7歲",
+                    style: "整合方案",
+                    prompt: "【畫面】月亮上的世界，夢幻色彩，奇幻插畫\n【音樂】優美的鋼琴獨奏，慢板，夢幻音色\n【同步提示】音樂的空靈感配合畫面的幻想元素，節奏如同漂浮感"
+                },
+                {
+                    title: "火車大冒險",
+                    theme: "adventure",
+                    mood: "exciting",
+                    age: "4-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】復古火車穿越風景，窗外景色變化，復古插畫\n【音樂】節奏感強的管弦樂，模擬火車韻律，中快板\n【同步提示】音樂節奏配合火車速度，景色變化時和弦轉換"
+                },
+                {
+                    title: "花園成長記",
+                    theme: "nature",
+                    mood: "warm",
+                    age: "3-6歲",
+                    style: "整合方案",
+                    prompt: "【畫面】小朋友種花，蝴蝶飛舞，柔和水彩風格\n【音樂】長笛與豎琴二重奏，鳥鳴點綴，慢板\n【同步提示】音樂的生長感配合植物成長，蝴蝶飛舞時加入輕盈音效"
+                },
+                {
+                    title: "海邊假期",
+                    theme: "nature",
+                    mood: "happy",
+                    age: "4-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】金色沙灘，藍色海浪，明亮夏日色彩，數位繪畫\n【音樂】流動的合成器與鋼琴，海浪音效，慢板\n【同步提示】音樂的波動感配合海浪節奏，畫面與音樂共同營造度假氛圍"
+                },
+                {
+                    title: "太空大冒險",
+                    theme: "fantasy",
+                    mood: "exciting",
+                    age: "5-9歲",
+                    style: "整合方案",
+                    prompt: "【畫面】浩瀚宇宙，色彩斑斕的星球，科幻插畫風格\n【音樂】史詩電子音樂，合成器營造科幻感，中快板\n【同步提示】音樂的空間感配合宇宙浩瀚，星球出現時音效點綴"
+                },
+                {
+                    title: "市集尋寶",
+                    theme: "daily",
+                    mood: "happy",
+                    age: "4-7歲",
+                    style: "整合方案",
+                    prompt: "【畫面】熱鬧市集，各種攤位，扁平插畫風格\n【音樂】輕快的手風琴與木琴，中板，民謠風格\n【同步提示】音樂節奏配合人群流動，不同攤位切換時樂器變化"
+                },
+                {
+                    title: "櫻花春日",
+                    theme: "nature",
+                    mood: "peaceful",
+                    age: "4-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】櫻花樹下野餐，花瓣飄落，水彩風格\n【音樂】日式箏與長笛，慢板，充滿東方詩意\n【同步提示】花瓣飄落時音樂加入鈴鐺音效，營造夢幻春日氛圍"
+                },
+                {
+                    title: "消防英雄",
+                    theme: "adventure",
+                    mood: "exciting",
+                    age: "3-6歲",
+                    style: "整合方案",
+                    prompt: "【畫面】消防車出動，英勇救援，卡通風格\n【音樂】激昂的銅管與鼓點，快板，英雄主題\n【同步提示】警報聲與音樂融合，救援成功時音樂達到高潮"
+                },
+                {
+                    title: "甜蜜烘焙",
+                    theme: "daily",
+                    mood: "warm",
+                    age: "3-6歲",
+                    style: "整合方案",
+                    prompt: "【畫面】溫馨烘焙坊，蛋糕和甜點，水彩風格\n【音樂】溫暖的鋼琴與大提琴，慢板，甜蜜感\n【同步提示】烤箱打開時音樂漸強，香氣撲鼻的溫馨感"
+                },
+                {
+                    title: "音樂課堂",
+                    theme: "daily",
+                    mood: "happy",
+                    age: "4-7歲",
+                    style: "整合方案",
+                    prompt: "【畫面】孩子們演奏樂器，音符飛舞，卡通風格\n【音樂】活潑的兒童樂團，各種樂器輪流，中快板\n【同步提示】畫面中的樂器與實際音樂同步，互動感強"
+                },
+                {
+                    title: "秘密基地",
+                    theme: "adventure",
+                    mood: "warm",
+                    age: "5-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】樹屋秘密基地，童年回憶，水彩風格\n【音樂】溫馨的吉他與口琴，中板，懷舊感\n【同步提示】音樂營造童年秘密的溫馨，爬上樹屋時音高上升"
+                },
+                {
+                    title: "彩虹雨後",
+                    theme: "nature",
+                    mood: "happy",
+                    age: "3-7歲",
+                    style: "整合方案",
+                    prompt: "【畫面】雨後彩虹，水窪倒影，數位繪畫\n【音樂】明亮的木琴與鐘琴，中板，七彩色彩感\n【同步提示】七種顏色對應七個音符，雨滴音效點綴"
+                },
+                {
+                    title: "兔子之家",
+                    theme: "animal",
+                    mood: "warm",
+                    age: "2-5歲",
+                    style: "整合方案",
+                    prompt: "【畫面】溫馨兔子家族，兔子洞穴，柔和插畫\n【音樂】輕柔的豎琴與長笛，慢板，搖籃曲風格\n【同步提示】音樂的跳躍感模擬兔子蹦跳，溫馨安撫"
+                },
+                {
+                    title: "機器人日記",
+                    theme: "fantasy",
+                    mood: "happy",
+                    age: "5-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】友善機器人，科技感場景，卡通風格\n【音樂】電子音樂混合管弦樂，中板，未來感\n【同步提示】機器人動作與音樂節奏同步，科技音效點綴"
+                },
+                {
+                    title: "工匠傳承",
+                    theme: "daily",
+                    mood: "warm",
+                    age: "5-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】爺爺的木工坊，傳授手藝，復古插畫\n【音樂】溫暖的弦樂四重奏，慢板，懷舊感\n【同步提示】工具敲打聲與音樂節奏融合，表現工匠精神"
+                },
+                {
+                    title: "蜜蜂采蜜記",
+                    theme: "nature",
+                    mood: "happy",
+                    age: "3-6歲",
+                    style: "整合方案",
+                    prompt: "【畫面】花園中勤勞的蜜蜂，扁平插畫風格\n【音樂】輕快的小提琴與木管，中快板，忙碌感\n【同步提示】蜜蜂飛舞的嗡嗡聲與音樂融合，花朵綻放時音效"
+                },
+                {
+                    title: "珊瑚礁世界",
+                    theme: "nature",
+                    mood: "peaceful",
+                    age: "4-7歲",
+                    style: "整合方案",
+                    prompt: "【畫面】五彩珊瑚礁，熱帶魚，水彩風格\n【音樂】流動的豎琴與鋼琴，水流音效，慢板\n【同步提示】音樂波動配合海水律動，魚群游動時旋律變化"
+                },
+                {
+                    title: "萬聖節派對",
+                    theme: "fantasy",
+                    mood: "mysterious",
+                    age: "5-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】南瓜燈籠，可愛化妝，卡通風格\n【音樂】俏皮的管弦樂，小調轉大調，神秘但歡樂\n【同步提示】燈籠點亮時音樂加入鐘琴，營造節慶氣氛"
+                },
+                {
+                    title: "山居歲月",
+                    theme: "nature",
+                    mood: "peaceful",
+                    age: "4-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】山間小屋，炊煙裊裊，水彩風格\n【音樂】寧靜的長笛與弦樂，極慢板，山林空靈感\n【同步提示】音樂營造遠離塵囂的寧靜，鳥鳴音效點綴"
+                },
+                {
+                    title: "築巢時光",
+                    theme: "animal",
+                    mood: "warm",
+                    age: "2-5歲",
+                    style: "整合方案",
+                    prompt: "【畫面】小鳥築巢，春天來臨，柔和插畫\n【音樂】溫柔的木管與豎琴，慢板，生命誕生感\n【同步提示】築巢動作與音樂節奏配合，蛋殼破裂時音效"
+                },
+                {
+                    title: "尋寶大作戰",
+                    theme: "daily",
+                    mood: "happy",
+                    age: "5-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】跳蚤市場尋寶，豐富細節，卡通風格\n【音樂】輕快的爵士樂，中快板，尋寶冒險感\n【同步提示】發現寶物時音樂加入驚喜音效，探索樂趣"
+                },
+                {
+                    title: "騎士傳說",
+                    theme: "fantasy",
+                    mood: "exciting",
+                    age: "6-9歲",
+                    style: "整合方案",
+                    prompt: "【畫面】古堡探險，小騎士，奇幻插畫風格\n【音樂】史詩管弦樂，銅管突出，中快板\n【同步提示】探索進深時音樂增加層次，發現秘密時高潮"
+                },
+                {
+                    title: "熱氣球環遊",
+                    theme: "adventure",
+                    mood: "happy",
+                    age: "4-7歲",
+                    style: "整合方案",
+                    prompt: "【畫面】彩色熱氣球，雲端飛翔，水彩風格\n【音樂】輕盈的長笛與豎琴，中板，飄浮感\n【同步提示】音樂營造飛翔的自由感，風聲音效融入"
+                },
+                {
+                    title: "蝸牛慢生活",
+                    theme: "animal",
+                    mood: "peaceful",
+                    age: "2-5歲",
+                    style: "整合方案",
+                    prompt: "【畫面】小蝸牛旅程，葉片上，扁平插畫\n【音樂】極慢板的鋼琴獨奏，簡單旋律\n【同步提示】音樂極其緩慢，配合蝸牛爬行，禪意哲學"
+                },
+                {
+                    title: "聖誕魔法",
+                    theme: "daily",
+                    mood: "warm",
+                    age: "3-7歲",
+                    style: "整合方案",
+                    prompt: "【畫面】聖誕樹和禮物，溫馨場景，水彩風格\n【音樂】溫暖的聖誕頌歌，鐘琴與弦樂，慢板\n【同步提示】拆禮物時音樂達到高潮，驚喜感十足"
+                },
+                {
+                    title: "垂釣時光",
+                    theme: "nature",
+                    mood: "peaceful",
+                    age: "5-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】河邊釣魚，祖孫情深，水彩風格\n【音樂】寧靜的吉他與鋼琴，極慢板，流水聲\n【同步提示】音樂營造等待的寧靜，魚上鉤時驚喜音效"
+                },
+                {
+                    title: "蝴蝶博物館",
+                    theme: "nature",
+                    mood: "mysterious",
+                    age: "6-9歲",
+                    style: "整合方案",
+                    prompt: "【畫面】蝴蝶標本館，精美翅膀，精細插畫\n【音樂】優雅的室內樂，小提琴為主，慢板\n【同步提示】音樂如蝴蝶翅膀般輕盈，展示櫃打開時音效"
+                },
+                {
+                    title: "忍者傳奇",
+                    theme: "adventure",
+                    mood: "exciting",
+                    age: "6-9歲",
+                    style: "整合方案",
+                    prompt: "【畫面】竹林修煉，忍者動作，日式插畫\n【音樂】日本太鼓與笛子，中快板，武術節奏\n【同步提示】動作與鼓點完美同步，刀劍音效點綴"
+                },
+                {
+                    title: "編織的愛",
+                    theme: "daily",
+                    mood: "warm",
+                    age: "4-7歲",
+                    style: "整合方案",
+                    prompt: "【畫面】祖母編織，毛線球，柔和插畫\n【音樂】溫柔的大提琴，極慢板，溫情滿滿\n【同步提示】編織節奏與音樂同步，針線聲音效"
+                },
+                {
+                    title: "瓢蟲派對",
+                    theme: "animal",
+                    mood: "happy",
+                    age: "2-5歲",
+                    style: "整合方案",
+                    prompt: "【畫面】瓢蟲家族聚會，葉片上，卡通風格\n【音樂】俏皮的木琴與鈴鐺，中快板，可愛活潑\n【同步提示】瓢蟲爬行時音樂跳躍，露珠滴落音效"
+                },
+                {
+                    title: "燈塔之光",
+                    theme: "nature",
+                    mood: "peaceful",
+                    age: "5-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】海邊燈塔，夕陽美景，水彩風格\n【音樂】悠揚的號角與弦樂，慢板，守望感\n【同步提示】燈塔旋轉時音樂循環，海浪聲融入"
+                },
+                {
+                    title: "泡泡幻想曲",
+                    theme: "fantasy",
+                    mood: "happy",
+                    age: "3-6歲",
+                    style: "整合方案",
+                    prompt: "【畫面】彩色泡泡飛舞，孩子飛翔，夢幻插畫\n【音樂】輕盈的鐘琴與豎琴，中板，飄浮感\n【同步提示】泡泡破裂時音效，音樂輕盈如泡泡"
+                },
+                {
+                    title: "沙漠尋寶",
+                    theme: "adventure",
+                    mood: "mysterious",
+                    age: "7-9歲",
+                    style: "整合方案",
+                    prompt: "【畫面】考古挖掘，古文物，寫實插畫\n【音樂】神秘的中東音樂，異域風情，中板\n【同步提示】發現文物時音樂高潮，沙塵音效營造氛圍"
+                },
+                {
+                    title: "松鼠的秋天",
+                    theme: "animal",
+                    mood: "warm",
+                    age: "3-6歲",
+                    style: "整合方案",
+                    prompt: "【畫面】松鼠儲糧，秋日森林，水彩風格\n【音樂】溫暖的木管與弦樂，中板，收穫感\n【同步提示】收集橡果的動作與音樂節奏配合，落葉音效"
+                },
+                {
+                    title: "旋轉音樂盒",
+                    theme: "fantasy",
+                    mood: "warm",
+                    age: "4-7歲",
+                    style: "整合方案",
+                    prompt: "【畫面】芭蕾舞者音樂盒，精緻插畫\n【音樂】八音盒音色，華爾茲，3/4拍，優雅\n【同步提示】舞者旋轉與音樂完美同步，機械發條聲"
+                },
+                {
+                    title: "竹林禪意",
+                    theme: "nature",
+                    mood: "peaceful",
+                    age: "5-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】翠綠竹林，陽光灑落，東方水墨\n【音樂】古箏與洞簫，極慢板，禪意十足\n【同步提示】竹葉沙沙聲與音樂融合，東方意境"
+                },
+                {
+                    title: "歡樂馬戲團",
+                    theme: "daily",
+                    mood: "exciting",
+                    age: "4-7歲",
+                    style: "整合方案",
+                    prompt: "【畫面】馬戲團表演，雜技小丑，卡通風格\n【音樂】歡快的進行曲，銅管與打擊樂，快板\n【同步提示】表演動作與音樂節奏完美契合，掌聲音效"
+                },
+                {
+                    title: "貓頭鷹夜話",
+                    theme: "animal",
+                    mood: "mysterious",
+                    age: "5-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】智慧貓頭鷹，月夜森林，奇幻插畫\n【音樂】神秘的弦樂與長笛，慢板，夜晚氛圍\n【同步提示】貓頭鷹眨眼時音效，月光灑落音樂漸亮"
+                },
+                {
+                    title: "小小發明家",
+                    theme: "daily",
+                    mood: "exciting",
+                    age: "6-9歲",
+                    style: "整合方案",
+                    prompt: "【畫面】實驗室場景，科學實驗，卡通風格\n【音樂】活潑的電子音樂混合管弦樂，中快板\n【同步提示】實驗成功時音樂高潮，化學反應音效"
+                },
+                {
+                    title: "星河之夜",
+                    theme: "nature",
+                    mood: "peaceful",
+                    age: "6-9歲",
+                    style: "整合方案",
+                    prompt: "【畫面】璀璨銀河，孩子仰望，數位繪畫\n【音樂】空靈的合成器與鋼琴，極慢板，宇宙浩瀚\n【同步提示】流星劃過時音效，音樂營造無限遼闊感"
+                },
+                {
+                    title: "友情信物",
+                    theme: "friendship",
+                    mood: "warm",
+                    age: "5-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】編織手鍊，彩色繩線，柔和插畫\n【音樂】溫暖的弦樂與鋼琴，慢板，友誼主題\n【同步提示】編織動作與音樂節奏同步，完成時音樂達到高潮"
+                },
+                {
+                    title: "深海潛航",
+                    theme: "adventure",
+                    mood: "mysterious",
+                    age: "5-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】黃色潛水艇，深海生物，數位繪畫風格\n【音樂】深沉的大提琴與電子音效，慢板，神秘壓迫感\n【同步提示】潛水深度變化時音高下降，發現生物時音樂加入驚喜音效"
+                },
+                {
+                    title: "四季物語",
+                    theme: "nature",
+                    mood: "peaceful",
+                    age: "4-7歲",
+                    style: "整合方案",
+                    prompt: "【畫面】四季變化的樹，拼貼風格\n【音樂】四個樂章分別表現四季，管弦樂，變奏曲\n【同步提示】每個季節對應不同樂器和調性，色彩與音色完美對應"
+                },
+                {
+                    title: "齊心協力",
+                    theme: "friendship",
+                    mood: "happy",
+                    age: "5-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】團隊協作搬運，動感構圖，卡通風格\n【音樂】激勵人心的進行曲，銅管與鼓點，中快板\n【同步提示】用力時音樂加強，成功達成時音樂高潮爆發"
+                },
+                {
+                    title: "小丑歡樂秀",
+                    theme: "daily",
+                    mood: "happy",
+                    age: "3-6歲",
+                    style: "整合方案",
+                    prompt: "【畫面】馬戲團小丑表演，滑稽動作，卡通風格\n【音樂】滑稽的管風琴與小號，快板，跳躍節奏\n【同步提示】每個搞笑動作配合音樂強拍，笑聲音效"
+                },
+                {
+                    title: "勇敢騎士出征",
+                    theme: "adventure",
+                    mood: "exciting",
+                    age: "5-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】小騎士騎馬出征，旗幟飄揚，史詩插畫\n【音樂】英勇的銅管樂與戰鼓，中快板，史詩感\n【同步提示】馬蹄聲與鼓點同步，出征時音樂達到高潮"
+                },
+                {
+                    title: "蝴蝶翩翩舞",
+                    theme: "nature",
+                    mood: "peaceful",
+                    age: "2-5歲",
+                    style: "整合方案",
+                    prompt: "【畫面】蝴蝶在花間飛舞，優雅輕盈，水彩風格\n【音樂】小提琴與長笛，豎琴伴奏，慢板\n【同步提示】蝴蝶飛舞時音樂輕盈跳躍，花朵綻放音效"
+                },
+                {
+                    title: "午後咖啡時光",
+                    theme: "daily",
+                    mood: "warm",
+                    age: "全年齡",
+                    style: "整合方案",
+                    prompt: "【畫面】陽光灑進窗戶，咖啡香氣，水彩插畫\n【音樂】溫暖的古典吉他指彈，慢板，慵懶氛圍\n【同步提示】音樂營造慵懶午後，杯子碰撞輕響"
+                },
+                {
+                    title: "洞穴探秘",
+                    theme: "adventure",
+                    mood: "mysterious",
+                    age: "6-9歲",
+                    style: "整合方案",
+                    prompt: "【畫面】神秘洞穴，鐘乳石，數位繪畫風格\n【音樂】低沉合成器，回聲效果，滴水聲，慢板\n【同步提示】探索深入時音樂越來越神秘，發現寶藏時高潮"
+                },
+                {
+                    title: "小貓的舞步",
+                    theme: "animal",
+                    mood: "happy",
+                    age: "2-4歲",
+                    style: "整合方案",
+                    prompt: "【畫面】俏皮小貓跳舞，可愛動作，扁平插畫\n【音樂】俏皮鋼琴與鈴鐺，輕快節奏，中板\n【同步提示】小貓步伐與音樂節奏完美同步，喵喵聲點綴"
+                },
+                {
+                    title: "秋收童話",
+                    theme: "nature",
+                    mood: "warm",
+                    age: "4-7歲",
+                    style: "整合方案",
+                    prompt: "【畫面】秋天收穫場景，金黃落葉，民謠風格\n【音樂】手風琴與木吉他，落葉音效，中板\n【同步提示】收穫動作與音樂節奏配合，豐收喜悅感"
+                },
+                {
+                    title: "小熊入夢",
+                    theme: "animal",
+                    mood: "peaceful",
+                    age: "0-3歲",
+                    style: "整合方案",
+                    prompt: "【畫面】小熊準備睡覺，溫馨臥室，柔和插畫\n【音樂】極溫柔八音盒，簡單旋律，極慢板\n【同步提示】小熊閉眼時音樂漸弱，深度哄睡效果"
+                },
+                {
+                    title: "彩虹的秘密",
+                    theme: "nature",
+                    mood: "happy",
+                    age: "3-6歲",
+                    style: "整合方案",
+                    prompt: "【畫面】七色彩虹，孩子驚嘆，明亮數位繪畫\n【音樂】明亮木琴與鐘琴，七音符對應七色，中板\n【同步提示】每個顏色出現時對應特定音符，色彩音樂化"
+                },
+                {
+                    title: "故事書之夜",
+                    theme: "daily",
+                    mood: "peaceful",
+                    age: "3-6歲",
+                    style: "整合方案",
+                    prompt: "【畫面】溫馨閱讀場景，柔和燈光，水彩風格\n【音樂】溫柔吉他指彈配鋼琴，慢板，安靜氛圍\n【同步提示】翻頁聲與音樂融合，營造睡前故事感"
+                },
+                {
+                    title: "海盜尋寶記",
+                    theme: "adventure",
+                    mood: "exciting",
+                    age: "5-9歲",
+                    style: "整合方案",
+                    prompt: "【畫面】海盜船航行，尋找寶藏，冒險插畫\n【音樂】激昂弦樂與手風琴，快板，海洋冒險感\n【同步提示】海浪與音樂起伏同步，發現寶藏時音樂爆發"
+                },
+                {
+                    title: "小鳥晨歌",
+                    theme: "animal",
+                    mood: "happy",
+                    age: "2-5歲",
+                    style: "整合方案",
+                    prompt: "【畫面】清晨小鳥歌唱，陽光灑落，水彩風格\n【音樂】長笛與短笛模擬鳥鳴，弦樂伴奏，中板\n【同步提示】鳥鳴與樂器完美融合，清晨甦醒的感覺"
+                },
+                {
+                    title: "雪花的旅程",
+                    theme: "nature",
+                    mood: "peaceful",
+                    age: "全年齡",
+                    style: "整合方案",
+                    prompt: "【畫面】雪花飄落，晶瑩剔透，精緻插畫\n【音樂】晶瑩鐘琴與鋼琴，慢板，純淨美好\n【同步提示】每片雪花飄落對應音符，音樂如雪般輕盈"
+                },
+                {
+                    title: "好奇猴子",
+                    theme: "animal",
+                    mood: "exciting",
+                    age: "3-6歲",
+                    style: "整合方案",
+                    prompt: "【畫面】猴子在樹間跳躍，俏皮動作，卡通風格\n【音樂】活潑薩克斯風，搖擺節奏，快板\n【同步提示】跳躍動作與音樂節奏同步，猴子叫聲點綴"
+                },
+                {
+                    title: "春回大地",
+                    theme: "nature",
+                    mood: "happy",
+                    age: "全年齡",
+                    style: "整合方案",
+                    prompt: "【畫面】春天萬物復甦，花朵綻放，明亮水彩\n【音樂】生機勃勃管弦樂，木管為主，中板\n【同步提示】花朵綻放時音樂漸強，表現生命力"
+                },
+                {
+                    title: "奶奶的回憶",
+                    theme: "daily",
+                    mood: "warm",
+                    age: "4-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】奶奶講故事，溫馨場景，復古插畫\n【音樂】溫暖大提琴與鋼琴，慢板，懷舊感\n【同步提示】音樂營造懷舊溫情，時光流轉的感覺"
+                },
+                {
+                    title: "魔法咒語",
+                    theme: "fantasy",
+                    mood: "mysterious",
+                    age: "6-9歲",
+                    style: "整合方案",
+                    prompt: "【畫面】巫師施展魔法，魔法陣發光，奇幻插畫\n【音樂】神秘弦樂顫音，定音鼓，鐘琴音效，中板\n【同步提示】施法時音樂達到高潮，魔法音效與音樂融合"
+                },
+                {
+                    title: "機械奇蹟",
+                    theme: "fantasy",
+                    mood: "exciting",
+                    age: "5-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】機器人變形，科技感十足，數位插畫\n【音樂】機械感合成器，電子鼓點，中板\n【同步提示】變形動作與音樂節奏同步，機械聲效"
+                },
+                {
+                    title: "溪水潺潺",
+                    theme: "nature",
+                    mood: "peaceful",
+                    age: "全年齡",
+                    style: "整合方案",
+                    prompt: "【畫面】小溪流水，石頭青苔，自然水彩\n【音樂】豎琴與鋼琴，流水音效，慢板\n【同步提示】音樂如溪水般流動，寧靜舒緩的氛圍"
+                },
+                {
+                    title: "校園時光",
+                    theme: "daily",
+                    mood: "happy",
+                    age: "5-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】學校活動，孩子們玩耍，明亮卡通\n【音樂】活潑鋼琴與吉他，鈴聲音效，中快板\n【同步提示】下課鈴聲與音樂融合，校園活力感"
+                },
+                {
+                    title: "龍族傳承",
+                    theme: "fantasy",
+                    mood: "exciting",
+                    age: "6-9歲",
+                    style: "整合方案",
+                    prompt: "【畫面】東方神龍飛舞，雲霧繚繞，史詩插畫\n【音樂】壯闊管弦樂配中國笛子，大鼓，中快板\n【同步提示】龍出現時音樂磅礴，東方神韻音效"
+                },
+                {
+                    title: "兔子蹦蹦跳",
+                    theme: "animal",
+                    mood: "happy",
+                    age: "1-4歲",
+                    style: "整合方案",
+                    prompt: "【畫面】小兔子跳躍，草地上玩耍，可愛插畫\n【音樂】跳躍木琴，簡單旋律，中快板，2/4拍\n【同步提示】兔子跳躍與音樂節奏完美配合，蹦蹦跳跳"
+                },
+                {
+                    title: "山谷迴響",
+                    theme: "nature",
+                    mood: "peaceful",
+                    age: "全年齡",
+                    style: "整合方案",
+                    prompt: "【畫面】山谷景色，空靈遼闊，東方水墨\n【音樂】排簫與葫蘆絲，回聲效果，慢板\n【同步提示】音樂營造山間空靈，回聲層層疊疊"
+                },
+                {
+                    title: "麵包香氣",
+                    theme: "daily",
+                    mood: "warm",
+                    age: "3-6歲",
+                    style: "整合方案",
+                    prompt: "【畫面】麵包店清晨，新鮮出爐，溫暖插畫\n【音樂】溫暖木吉他與口哨，中板，溫馨感\n【同步提示】烤箱打開時音樂漸強，香氣撲鼻的感覺"
+                },
+                {
+                    title: "外星訪客",
+                    theme: "fantasy",
+                    mood: "mysterious",
+                    age: "5-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】外星人飛船降落，科幻場景，數位插畫\n【音樂】奇特合成器音效，電子音色，中板\n【同步提示】飛船降落時音樂製造科幻感，光束音效"
+                },
+                {
+                    title: "小狗搖尾巴",
+                    theme: "animal",
+                    mood: "happy",
+                    age: "2-5歲",
+                    style: "整合方案",
+                    prompt: "【畫面】小狗開心搖尾巴，可愛表情，卡通風格\n【音樂】俏皮口琴與吉他，快樂旋律，中快板\n【同步提示】尾巴搖動與音樂節奏同步，汪汪聲點綴"
+                },
+                {
+                    title: "雷雨交加",
+                    theme: "nature",
+                    mood: "exciting",
+                    age: "4-7歲",
+                    style: "整合方案",
+                    prompt: "【畫面】夏日雷雨，閃電劈下，動感插畫\n【音樂】定音鼓模擬雷聲，弦樂顫音，雨聲，中快板\n【同步提示】閃電與音樂強拍同步，表現雷雨的力量"
+                },
+                {
+                    title: "玩具總動員",
+                    theme: "fantasy",
+                    mood: "happy",
+                    age: "3-6歲",
+                    style: "整合方案",
+                    prompt: "【畫面】玩具們活過來，奇幻場景，輕快插畫\n【音樂】音樂盒音色，玩具兵風格，中快板\n【同步提示】玩具動作與音樂同步，充滿童趣和想像"
+                },
+                {
+                    title: "深海奇遇",
+                    theme: "adventure",
+                    mood: "mysterious",
+                    age: "6-9歲",
+                    style: "整合方案",
+                    prompt: "【畫面】深海探索，奇異生物，神秘插畫\n【音樂】深沉合成器低音，水泡音效，慢板\n【同步提示】下潛時音高逐漸降低，發現生物時驚喜音效"
+                },
+                {
+                    title: "螢火蟲之舞",
+                    theme: "nature",
+                    mood: "peaceful",
+                    age: "3-6歲",
+                    style: "整合方案",
+                    prompt: "【畫面】夏夜螢火蟲飛舞，夢幻場景，柔和插畫\n【音樂】鐘琴與豎琴，音符如螢火蟲閃爍，慢板\n【同步提示】螢火蟲閃爍與音符對應，夢幻寧靜"
+                },
+                {
+                    title: "早餐派對",
+                    theme: "daily",
+                    mood: "happy",
+                    age: "2-5歲",
+                    style: "整合方案",
+                    prompt: "【畫面】豐盛早餐，全家歡樂，明亮插畫\n【音樂】輕快馬林巴琴與鋼琴，中板，活力感\n【同步提示】餐具碰撞聲與音樂融合，美好早晨"
+                },
+                {
+                    title: "公主華爾茲",
+                    theme: "fantasy",
+                    mood: "warm",
+                    age: "4-7歲",
+                    style: "整合方案",
+                    prompt: "【畫面】公主舞會，旋轉舞步，精緻插畫\n【音樂】優雅弦樂四重奏，3/4拍華爾茲，中板\n【同步提示】舞步旋轉與華爾茲節奏完美配合，優雅夢幻"
+                },
+                {
+                    title: "大象遊行",
+                    theme: "animal",
+                    mood: "exciting",
+                    age: "3-6歲",
+                    style: "整合方案",
+                    prompt: "【畫面】大象隊伍前進，莊嚴可愛，卡通風格\n【音樂】低音大提琴與大號，沉重節奏，中板\n【同步提示】大象步伐與低音節奏同步，笨重但可愛"
+                },
+                {
+                    title: "風箏高飛",
+                    theme: "nature",
+                    mood: "happy",
+                    age: "4-7歲",
+                    style: "整合方案",
+                    prompt: "【畫面】彩色風箏在天空飛舞，自由歡快，水彩\n【音樂】長笛與雙簧管，風聲音效，中快板\n【同步提示】風箏飛翔時音樂輕盈，自由飛翔的感覺"
+                },
+                {
+                    title: "看牙醫",
+                    theme: "daily",
+                    mood: "warm",
+                    age: "3-6歲",
+                    style: "整合方案",
+                    prompt: "【畫面】友善牙醫診所，孩子勇敢，溫馨插畫\n【音樂】柔和鋼琴與鐵琴，安撫旋律，慢板\n【同步提示】音樂減輕恐懼，營造安全溫馨感"
+                },
+                {
+                    title: "時空穿梭",
+                    theme: "fantasy",
+                    mood: "mysterious",
+                    age: "6-9歲",
+                    style: "整合方案",
+                    prompt: "【畫面】時光隧道，光影變幻，科幻插畫\n【音樂】迴旋合成器，音高變化，中板\n【同步提示】穿梭時音樂製造時空扭曲感，充滿想像"
+                },
+                {
+                    title: "小羊安眠曲",
+                    theme: "animal",
+                    mood: "peaceful",
+                    age: "1-4歲",
+                    style: "整合方案",
+                    prompt: "【畫面】小羊睡覺，溫馨羊圈，柔和插畫\n【音樂】溫柔八音盒，簡單旋律，極慢板\n【同步提示】小羊呼吸與音樂節奏同步，深度哄睡"
+                },
+                {
+                    title: "楓葉詩篇",
+                    theme: "nature",
+                    mood: "peaceful",
+                    age: "全年齡",
+                    style: "整合方案",
+                    prompt: "【畫面】楓葉紛飛，秋日詩意，水彩風格\n【音樂】抒情鋼琴獨奏，葉子沙沙聲，慢板\n【同步提示】楓葉飄落與音符對應，秋日詩意感"
+                },
+                {
+                    title: "運動健將",
+                    theme: "daily",
+                    mood: "exciting",
+                    age: "5-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】運動會場景，孩子奔跑，動感插畫\n【音樂】激昂銅管樂與小鼓，有力節奏，中快板\n【同步提示】奔跑動作與音樂節奏同步，競技活力"
+                },
+                {
+                    title: "糖果夢工廠",
+                    theme: "fantasy",
+                    mood: "happy",
+                    age: "3-6歲",
+                    style: "整合方案",
+                    prompt: "【畫面】糖果王國，甜蜜場景，繽紛插畫\n【音樂】甜美鐘琴與木琴，跳躍旋律，快板\n【同步提示】音符如糖果般甜蜜跳躍，充滿童趣"
+                },
+                {
+                    title: "冬日溫情",
+                    theme: "nature",
+                    mood: "warm",
+                    age: "全年齡",
+                    style: "整合方案",
+                    prompt: "【畫面】冬日爐火旁，溫馨室內，水彩風格\n【音樂】溫暖弦樂四重奏，溫柔旋律，慢板\n【同步提示】爐火跳動與音樂呼應，冬日溫暖"
+                },
+                {
+                    title: "派對狂歡夜",
+                    theme: "daily",
+                    mood: "happy",
+                    age: "3-6歲",
+                    style: "整合方案",
+                    prompt: "【畫面】生日派對，氣球彩帶，歡樂插畫\n【音樂】歡快流行節奏，電子鼓點，快板\n【同步提示】蠟燭點燃時音樂高潮，歡樂派對氛圍"
+                },
+                {
+                    title: "知識之旅",
+                    theme: "adventure",
+                    mood: "mysterious",
+                    age: "6-9歲",
+                    style: "整合方案",
+                    prompt: "【畫面】圖書館探索，書本飛舞，奇幻插畫\n【音樂】漸進交響樂，弦樂與木管對話，中板\n【同步提示】翻書聲與音樂融合，知識探索的層次感"
+                },
+                {
+                    title: "動物音樂會",
+                    theme: "animal",
+                    mood: "happy",
+                    age: "3-7歲",
+                    style: "整合方案",
+                    prompt: "【畫面】動物們演奏樂器，歡樂場景，卡通風格\n【音樂】俏皮管弦樂，不同樂器模擬動物，中快板\n【同步提示】每種動物對應特定樂器，詼諧有趣"
+                },
+                {
+                    title: "購物小幫手",
+                    theme: "daily",
+                    mood: "happy",
+                    age: "2-5歲",
+                    style: "整合方案",
+                    prompt: "【畫面】超市購物，孩子幫忙，明亮插畫\n【音樂】輕快木琴與鐵琴，簡單節奏，中板\n【同步提示】購物車移動與音樂節奏配合，生活樂趣"
+                },
+                {
+                    title: "遊樂園狂想",
+                    theme: "daily",
+                    mood: "exciting",
+                    age: "3-6歲",
+                    style: "整合方案",
+                    prompt: "【畫面】遊樂園設施，孩子們玩耍，繽紛插畫\n【音樂】活潑鋼琴與打擊樂，快板，充滿童趣\n【同步提示】遊戲動作與音樂節奏完美同步，歡樂時光"
+                },
+                {
+                    title: "月光仙子",
+                    theme: "fantasy",
+                    mood: "peaceful",
+                    age: "4-7歲",
+                    style: "整合方案",
+                    prompt: "【畫面】月光下的仙子，夢幻場景，奇幻插畫\n【音樂】優美鋼琴獨奏，月光般音色，慢板\n【同步提示】仙子飛舞與音樂旋律同步，夢幻寧靜"
+                },
+                {
+                    title: "火車奇遇記",
+                    theme: "adventure",
+                    mood: "exciting",
+                    age: "4-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】復古火車旅行，窗外風景，復古插畫\n【音樂】節奏感強的管弦樂，模擬火車韻律，中快板\n【同步提示】火車速度與音樂節奏配合，旅行冒險感"
+                },
+                {
+                    title: "花園小園丁",
+                    theme: "nature",
+                    mood: "peaceful",
+                    age: "全年齡",
+                    style: "整合方案",
+                    prompt: "【畫面】孩子種花澆水，花園場景，水彩風格\n【音樂】長笛與豎琴，鳥鳴點綴，慢板\n【同步提示】植物生長感與音樂配合，自然和諧"
+                },
+                {
+                    title: "海濱假日",
+                    theme: "nature",
+                    mood: "peaceful",
+                    age: "全年齡",
+                    style: "整合方案",
+                    prompt: "【畫面】海邊度假，海浪沙灘，明亮插畫\n【音樂】流動合成器與鋼琴，海浪音效，慢板\n【同步提示】海浪節奏與音樂波動同步，度假放鬆感"
+                },
+                {
+                    title: "太空探險家",
+                    theme: "fantasy",
+                    mood: "exciting",
+                    age: "5-9歲",
+                    style: "整合方案",
+                    prompt: "【畫面】浩瀚宇宙，星球探索，科幻數位繪畫\n【音樂】史詩電子音樂，合成器營造太空感，中快板\n【同步提示】星球出現時音效點綴，音樂表現宇宙的無限"
+                },
+                {
+                    title: "市集尋寶趣",
+                    theme: "daily",
+                    mood: "happy",
+                    age: "4-7歲",
+                    style: "整合方案",
+                    prompt: "【畫面】熱鬧市集，各種攤位，扁平風格\n【音樂】手風琴與木琴，民謠風格，中板\n【同步提示】人群流動與音樂節奏配合，攤位切換時樂器變化"
+                },
+                {
+                    title: "櫻花季",
+                    theme: "nature",
+                    mood: "peaceful",
+                    age: "4-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】櫻花盛開，花瓣飄落，夢幻水彩\n【音樂】日式箏與長笛，東方詩意，慢板\n【同步提示】花瓣飄落時鈴鐺音效，營造春日夢幻"
+                },
+                {
+                    title: "消防小英雄",
+                    theme: "adventure",
+                    mood: "exciting",
+                    age: "3-6歲",
+                    style: "整合方案",
+                    prompt: "【畫面】消防車出動，救援行動，動感卡通\n【音樂】激昂銅管與鼓點，快板，英雄主題\n【同步提示】警笛聲與音樂融合，救援時音樂達到高潮"
+                },
+                {
+                    title: "烘焙時光",
+                    theme: "daily",
+                    mood: "warm",
+                    age: "3-6歲",
+                    style: "整合方案",
+                    prompt: "【畫面】溫馨烘焙坊，甜點製作，柔和水彩\n【音樂】溫暖鋼琴與大提琴，慢板，甜蜜感\n【同步提示】烤箱計時器聲配合音樂，香氣撲鼻的感覺"
+                },
+                {
+                    title: "小小演奏家",
+                    theme: "daily",
+                    mood: "happy",
+                    age: "4-7歲",
+                    style: "整合方案",
+                    prompt: "【畫面】孩子們演奏，音符飛舞，明亮卡通\n【音樂】兒童樂團，各種樂器輪流，中快板\n【同步提示】畫面樂器與實際音樂完美同步，互動十足"
+                },
+                {
+                    title: "樹屋秘密",
+                    theme: "adventure",
+                    mood: "warm",
+                    age: "5-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】樹上秘密基地，童年回憶，水彩風格\n【音樂】溫馨吉他與口琴，中板，懷舊感\n【同步提示】爬樹時音高上升，秘密基地的溫馨感"
+                },
+                {
+                    title: "雨後奇蹟",
+                    theme: "nature",
+                    mood: "happy",
+                    age: "3-7歲",
+                    style: "整合方案",
+                    prompt: "【畫面】雨後彩虹，水窪倒影，明亮數位繪畫\n【音樂】木琴與鐘琴，七色對應七音符，中板\n【同步提示】彩虹顏色與音符完美對應，雨滴音效"
+                },
+                {
+                    title: "兔兔一家親",
+                    theme: "animal",
+                    mood: "warm",
+                    age: "2-5歲",
+                    style: "整合方案",
+                    prompt: "【畫面】兔子家族，溫馨洞穴，柔和插畫\n【音樂】輕柔豎琴與長笛，慢板，搖籃曲風\n【同步提示】兔子蹦跳與音樂跳躍感配合，溫馨安撫"
+                },
+                {
+                    title: "機器人好夥伴",
+                    theme: "fantasy",
+                    mood: "happy",
+                    age: "5-8歲",
+                    style: "整合方案",
+                    prompt: "【畫面】友善機器人，科技場景，明亮卡通\n【音樂】電子音樂混合管弦樂，中板，未來感\n【同步提示】機器人動作與節奏同步，科技音效點綴"
+                }
+            ]
+        };
+
+        let currentTab = 'combined';
+        let currentTheme = 'all';
+        let currentMood = 'all';
+        let searchTerm = '';
+
+        // 初始化
+        function init() {
+            renderPrompts();
+            updateStats();
+            setupEventListeners();
+        }
+
+        // 設置事件監聽
+        function setupEventListeners() {
+            // 主題篩選
+            document.querySelectorAll('#themeFilters .filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('#themeFilters .filter-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentTheme = btn.dataset.filter;
+                    filterPrompts();
+                });
+            });
+
+            // 情緒篩選
+            document.querySelectorAll('#moodFilters .filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('#moodFilters .filter-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentMood = btn.dataset.filter;
+                    filterPrompts();
+                });
+            });
+
+            // 搜尋
+            document.getElementById('searchBox').addEventListener('input', (e) => {
+                searchTerm = e.target.value.toLowerCase();
+                filterPrompts();
+            });
+        }
+
+        // 渲染提示詞
+        function renderPrompts() {
+            const container = document.getElementById('promptsContainer');
+            const prompts = promptsData[currentTab];
+
+            container.innerHTML = prompts.map((prompt, index) => `
+                <div class="prompt-card" data-theme="${prompt.theme}" data-mood="${prompt.mood}" data-index="${index}">
+                    <svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                    <div class="copy-indicator">✓ 已複製</div>
+                    <div class="prompt-title">${prompt.title}</div>
+                    <div class="prompt-tags">
+                        <span class="tag theme">${getThemeText(prompt.theme)}</span>
+                        <span class="tag mood">${getMoodText(prompt.mood)}</span>
+                        <span class="tag age">${prompt.age}</span>
+                        <span class="tag style">${prompt.style}</span>
+                    </div>
+                    <div class="prompt-content">${prompt.prompt}</div>
+                </div>
+            `).join('');
+
+            // 添加點擊複製功能
+            addCopyListeners();
+        }
+
+        // 添加複製功能監聽器
+        function addCopyListeners() {
+            const cards = document.querySelectorAll('.prompt-card');
+            cards.forEach(card => {
+                card.addEventListener('click', async function() {
+                    const promptContent = this.querySelector('.prompt-content').textContent;
+                    const indicator = this.querySelector('.copy-indicator');
+
+                    try {
+                        await navigator.clipboard.writeText(promptContent);
+
+                        // 顯示複製成功提示
+                        this.classList.add('copied');
+                        indicator.classList.add('show');
+
+                        // 2秒後移除提示
+                        setTimeout(() => {
+                            this.classList.remove('copied');
+                            indicator.classList.remove('show');
+                        }, 2000);
+                    } catch (err) {
+                        console.error('複製失敗:', err);
+                        alert('複製失敗，請手動複製');
+                    }
+                });
+            });
+        }
+
+        // 篩選提示詞
+        function filterPrompts() {
+            const cards = document.querySelectorAll('.prompt-card');
+            let visibleCount = 0;
+
+            cards.forEach(card => {
+                const theme = card.dataset.theme;
+                const mood = card.dataset.mood;
+                const text = card.textContent.toLowerCase();
+
+                const matchTheme = currentTheme === 'all' || theme === currentTheme;
+                const matchMood = currentMood === 'all' || mood === currentMood;
+                const matchSearch = searchTerm === '' || text.includes(searchTerm);
+
+                if (matchTheme && matchMood && matchSearch) {
+                    card.classList.remove('hidden');
+                    visibleCount++;
+                } else {
+                    card.classList.add('hidden');
+                }
+            });
+
+            document.getElementById('displayCount').textContent = visibleCount;
+        }
+
+        // 更新統計
+        function updateStats() {
+            const total = promptsData[currentTab].length;
+            document.getElementById('totalCount').textContent = total;
+            document.getElementById('displayCount').textContent = total;
+        }
+
+        // 輔助函數
+        function getThemeText(theme) {
+            const themeMap = {
+                adventure: '冒險',
+                friendship: '友情',
+                animal: '動物',
+                fantasy: '奇幻',
+                daily: '日常',
+                nature: '自然'
+            };
+            return themeMap[theme] || theme;
+        }
+
+        function getMoodText(mood) {
+            const moodMap = {
+                happy: '歡快',
+                warm: '溫馨',
+                mysterious: '神秘',
+                peaceful: '平靜',
+                exciting: '激動'
+            };
+            return moodMap[mood] || mood;
+        }
+
+        // 頁面載入時初始化
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
